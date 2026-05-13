@@ -1,0 +1,320 @@
+//fcfs
+#include<iostream>
+using namespace std;
+
+int main() {
+
+    int n;
+    cout<<"Enter number of patients: ";
+    cin>>n;
+
+    int pid[n], at[n], bt[n];
+    int ct[n], tat[n], wt[n];
+
+    for(int i=0; i<n; i++) {
+        cout<<"\nPatient "<<i+1<<"\n";
+
+        cout<<"PID: ";
+        cin>>pid[i];
+
+        cout<<"Arrival Time: ";
+        cin>>at[i];
+
+        cout<<"Burst Time: ";
+        cin>>bt[i];
+    }
+
+    int time = 0;
+    float avgwt = 0, avgtat = 0;
+
+    for(int i=0; i<n; i++) {
+
+        if(time < at[i]) {
+            time = at[i];
+        }
+
+        time += bt[i];
+
+        ct[i] = time;
+        tat[i] = ct[i] - at[i];
+        wt[i] = tat[i] - bt[i];
+
+        avgwt += wt[i];
+        avgtat += tat[i];
+    }
+
+    cout<<"\nPID\tAT\tBT\tCT\tTAT\tWT\n";
+
+    for(int i=0; i<n; i++) {
+        cout<<pid[i]<<"\t"<<at[i]<<"\t"<<bt[i]<<"\t"
+            <<ct[i]<<"\t"<<tat[i]<<"\t"<<wt[i]<<"\n";
+    }
+
+    cout<<"\nAverage Waiting Time = "<<avgwt/n;
+    cout<<"\nAverage Turnaround Time = "<<avgtat/n;
+
+    cout<<"\n\nGantt Chart:\n|";
+
+    for(int i=0; i<n; i++) {
+        cout<<" P"<<pid[i]<<" |";
+    }
+
+    cout<<"\n0";
+
+    for(int i=0; i<n; i++) {
+        cout<<"\t"<<ct[i];
+    }
+
+    return 0;
+}
+
+//non prememptive sjf
+#include<iostream>
+using namespace std;
+
+int main() {
+
+    int n;
+    cout<<"Enter number of processes: ";
+    cin>>n;
+
+    int pid[n], at[n], bt[n];
+    int ct[n], tat[n], wt[n], done[n]={0};
+
+    for(int i=0; i<n; i++) {
+
+        cout<<"\nProcess "<<i+1<<"\n";
+
+        cout<<"PID: ";
+        cin>>pid[i];
+
+        cout<<"Arrival Time: ";
+        cin>>at[i];
+
+        cout<<"Burst Time: ";
+        cin>>bt[i];
+    }
+
+    int completed = 0, time = 0;
+    float avgwt = 0, avgtat = 0;
+
+    while(completed != n) {
+
+        int idx = -1;
+        int mn = 9999;
+
+        for(int i=0; i<n; i++) {
+
+            if(at[i] <= time && done[i]==0 && bt[i] < mn) {
+                mn = bt[i];
+                idx = i;
+            }
+        }
+
+        if(idx != -1) {
+
+            time += bt[idx];
+
+            ct[idx] = time;
+            tat[idx] = ct[idx] - at[idx];
+            wt[idx] = tat[idx] - bt[idx];
+
+            avgwt += wt[idx];
+            avgtat += tat[idx];
+
+            done[idx] = 1;
+            completed++;
+        }
+        else {
+            time++;
+        }
+    }
+
+    cout<<"\nPID\tAT\tBT\tCT\tTAT\tWT\n";
+
+    for(int i=0; i<n; i++) {
+
+        cout<<pid[i]<<"\t"<<at[i]<<"\t"<<bt[i]<<"\t"
+            <<ct[i]<<"\t"<<tat[i]<<"\t"<<wt[i]<<"\n";
+    }
+
+    cout<<"\nAverage Waiting Time = "<<avgwt/n;
+    cout<<"\nAverage Turnaround Time = "<<avgtat/n;
+
+    return 0;
+}
+
+//RR
+#include<iostream>
+using namespace std;
+
+int main() {
+
+    int n, tq;
+
+    cout<<"Enter number of processes: ";
+    cin>>n;
+
+    int pid[n], at[n], bt[n], rem[n];
+    int ct[n], tat[n], wt[n];
+
+    for(int i=0; i<n; i++) {
+
+        cout<<"\nProcess "<<i+1<<"\n";
+
+        cout<<"PID: ";
+        cin>>pid[i];
+
+        cout<<"Arrival Time: ";
+        cin>>at[i];
+
+        cout<<"Burst Time: ";
+        cin>>bt[i];
+
+        rem[i] = bt[i];
+    }
+
+    cout<<"\nEnter Time Quantum: ";
+    cin>>tq;
+
+    int time = 0, completed = 0;
+
+    while(completed != n) {
+
+        int flag = 0;
+
+        for(int i=0; i<n; i++) {
+
+            if(at[i] <= time && rem[i] > 0) {
+
+                flag = 1;
+
+                if(rem[i] > tq) {
+
+                    time += tq;
+                    rem[i] -= tq;
+                }
+                else {
+
+                    time += rem[i];
+
+                    ct[i] = time;
+                    rem[i] = 0;
+
+                    tat[i] = ct[i] - at[i];
+                    wt[i] = tat[i] - bt[i];
+
+                    completed++;
+                }
+            }
+        }
+
+        if(flag == 0) {
+            time++;
+        }
+    }
+
+    float avgwt = 0, avgtat = 0;
+
+    cout<<"\nPID\tAT\tBT\tCT\tTAT\tWT\n";
+
+    for(int i=0; i<n; i++) {
+
+        avgwt += wt[i];
+        avgtat += tat[i];
+
+        cout<<pid[i]<<"\t"<<at[i]<<"\t"<<bt[i]<<"\t"
+            <<ct[i]<<"\t"<<tat[i]<<"\t"<<wt[i]<<"\n";
+    }
+
+    cout<<"\nAverage Waiting Time = "<<avgwt/n;
+    cout<<"\nAverage Turnaround Time = "<<avgtat/n;
+
+    return 0;
+}
+
+//non premptive priority
+#include<iostream>
+using namespace std;
+
+int main() {
+
+    int n;
+
+    cout<<"Enter number of patients: ";
+    cin>>n;
+
+    int pid[n], at[n], bt[n], pr[n];
+    int ct[n], tat[n], wt[n], done[n]={0};
+
+    for(int i=0; i<n; i++) {
+
+        cout<<"\nPatient "<<i+1<<"\n";
+
+        cout<<"PID: ";
+        cin>>pid[i];
+
+        cout<<"Arrival Time: ";
+        cin>>at[i];
+
+        cout<<"Burst Time: ";
+        cin>>bt[i];
+
+        cout<<"Priority: ";
+        cin>>pr[i];
+    }
+
+    int completed = 0, time = 0;
+
+    while(completed != n) {
+
+        int idx = -1;
+        int high = 9999;
+
+        for(int i=0; i<n; i++) {
+
+            if(at[i] <= time && done[i]==0) {
+
+                if(pr[i] < high) {
+
+                    high = pr[i];
+                    idx = i;
+                }
+            }
+        }
+
+        if(idx != -1) {
+
+            time += bt[idx];
+
+            ct[idx] = time;
+            tat[idx] = ct[idx] - at[idx];
+            wt[idx] = tat[idx] - bt[idx];
+
+            done[idx] = 1;
+            completed++;
+        }
+        else {
+            time++;
+        }
+    }
+
+    float avgwt = 0, avgtat = 0;
+
+    cout<<"\nPID\tAT\tBT\tPR\tCT\tTAT\tWT\n";
+
+    for(int i=0; i<n; i++) {
+
+        avgwt += wt[i];
+        avgtat += tat[i];
+
+        cout<<pid[i]<<"\t"<<at[i]<<"\t"<<bt[i]<<"\t"
+            <<pr[i]<<"\t"<<ct[i]<<"\t"<<tat[i]
+            <<"\t"<<wt[i]<<"\n";
+    }
+
+    cout<<"\nAverage Waiting Time = "<<avgwt/n;
+    cout<<"\nAverage Turnaround Time = "<<avgtat/n;
+
+    return 0;
+}

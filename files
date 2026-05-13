@@ -1,0 +1,245 @@
+Wednesday — Task Queue using flock()
+1. tasks.txt
+1 | SUM | 10,20,30 | PENDING
+2 | FACTORIAL | 5 | PENDING
+3 | SORT | 9,2,7,1 | PENDING
+4 | MAX | 4,8,1,6 | PENDING
+2. worker.c
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/file.h>
+
+int main()
+{
+    FILE *fp;
+    int fd;
+    char line[100], data[50], type[20], status[20];
+    int id;
+
+    fd = open("tasks.txt", O_RDWR);
+    flock(fd, LOCK_EX);
+
+    fp = fdopen(fd, "r+");
+
+    while (fgets(line, sizeof(line), fp))
+    {
+        sscanf(line, "%d | %[^|] | %[^|] | %s",
+               &id, type, data, status);
+
+        if (strstr(status, "PENDING"))
+        {
+            printf("Processing Task %d : %s\n", id, type);
+
+            fseek(fp, -(long)strlen(line), SEEK_CUR);
+            fprintf(fp, "%d | %s | %s | COMPLETED\n",
+                    id, type, data);
+
+            break;
+        }
+    }
+
+    flock(fd, LOCK_UN);
+    fclose(fp);
+}
+3. viewer.c
+#include <stdio.h>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+
+int main()
+{
+    char ch;
+    int fd = open("tasks.txt", O_RDONLY);
+
+    flock(fd, LOCK_SH);
+
+    while (read(fd, &ch, 1))
+        printf("%c", ch);
+
+    flock(fd, LOCK_UN);
+    close(fd);
+}
+Tuesday — Inventory using flock()
+1. inventory.txt
+101 Pen 50
+102 Book 30
+103 Bag 10
+2. reader.c
+#include <stdio.h>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+
+int main()
+{
+    char ch;
+    int fd = open("inventory.txt", O_RDONLY);
+
+    flock(fd, LOCK_SH);
+
+    while (read(fd, &ch, 1))
+        printf("%c", ch);
+
+    flock(fd, LOCK_UN);
+    close(fd);
+}
+3. writer.c
+#include <stdio.h>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+
+int main()
+{
+    int fd = open("inventory.txt", O_WRONLY | O_APPEND);
+
+    flock(fd, LOCK_EX);
+
+    dprintf(fd, "104 Bottle 20\n");
+
+    printf("Inventory Updated\n");
+
+    flock(fd, LOCK_UN);
+    close(fd);
+}
+Thursday — Log File System using flock()
+1. writer.c
+#include <stdio.h>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+
+int main()
+{
+    int fd = open("server.log",
+                  O_WRONLY | O_CREAT | O_APPEND, 0666);
+
+    flock(fd, LOCK_EX);
+
+    dprintf(fd, "ERROR : Login Failed\n");
+
+    printf("Log Added\n");
+
+    flock(fd, LOCK_UN);
+    close(fd);
+}
+2. analyzer.c
+#include <stdio.h>
+#include <string.h>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+
+int main()
+{
+    FILE *fp;
+    int fd, count = 0;
+    char line[100];
+
+    fd = open("server.log", O_RDONLY);
+
+    flock(fd, LOCK_SH);
+
+    fp = fdopen(fd, "r");
+
+    while (fgets(line, sizeof(line), fp))
+    {
+        if (strstr(line, "ERROR"))
+            count++;
+    }
+
+    printf("ERROR Count = %d\n", count);
+
+    flock(fd, LOCK_UN);
+    fclose(fp);
+}
+Friday — Student File using flock()
+1. students.txt
+Amit 80
+Rahul 90
+Priya 70
+2. avg_reader.c
+#include <stdio.h>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+
+int main()
+{
+    FILE *fp;
+    int fd, m, sum = 0, c = 0;
+    char name[20];
+
+    fd = open("students.txt", O_RDONLY);
+
+    flock(fd, LOCK_SH);
+
+    fp = fdopen(fd, "r");
+
+    while (fscanf(fp, "%s %d", name, &m) != EOF)
+    {
+        sum += m;
+        c++;
+    }
+
+    printf("Average = %.2f\n", (float)sum / c);
+
+    flock(fd, LOCK_UN);
+    fclose(fp);
+}
+3. top_reader.c
+#include <stdio.h>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+
+int main()
+{
+    FILE *fp;
+    int fd, m, max = 0;
+    char name[20], top[20];
+
+    fd = open("students.txt", O_RDONLY);
+
+    flock(fd, LOCK_SH);
+
+    fp = fdopen(fd, "r");
+
+    while (fscanf(fp, "%s %d", name, &m) != EOF)
+    {
+        if (m > max)
+        {
+            max = m;
+            strcpy(top, name);
+        }
+    }
+
+    printf("Topper = %s %d\n", top, max);
+
+    flock(fd, LOCK_UN);
+    fclose(fp);
+}
+4. writer.c
+#include <stdio.h>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+
+int main()
+{
+    int fd = open("students.txt",
+                  O_WRONLY | O_APPEND);
+
+    flock(fd, LOCK_EX);
+
+    dprintf(fd, "Neha 95\n");
+
+    printf("Student Added\n");
+
+    flock(fd, LOCK_UN);
+    close(fd);
+}
